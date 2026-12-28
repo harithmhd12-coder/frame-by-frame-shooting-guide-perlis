@@ -23,15 +23,15 @@ python3 merge.py "Guide Insta360 Ace - Trip Perlis.pdf"
 
 ## Edit video
 
-Video 10 hingga 15 guna `kit.py`. Letak footage dalam `src/` di folder video, kemudian:
+Video 10 hingga 16 guna `kit.py`. Letak footage dalam `src/` di folder video, kemudian:
 
 ```
 KIT="python3 -I skill/edit-video-storytelling/scripts/kit.py"
-V="$PWD/video/15-memori-perlis-v3"
+V="$PWD/video/16-memori-perlis-v4"
 mkdir -p "$V"/{src,seg,chk,txt}
 $KIT cut "$V"
 $KIT check "$V"
-$KIT final "$V" "$PWD/Memori Perlis v3"
+$KIT final "$V" "$PWD/Memori Perlis v4"
 ```
 
 Video 01 hingga 09 dibuat sebelum kit ada. Skripnya disimpan sebagai rujukan dan belum diuji semula dari repo ni.

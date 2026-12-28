@@ -67,6 +67,25 @@ class Proj:
 def tonemap(trc):   # HDR phone clips -> normal video, so the colours look like the phone shows them. Not a grade.
     tin={'arib-std-b67':'arib-std-b67','smpte2084':'smpte2084'}.get(trc)
     return f'zscale=tin={tin}:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl=150,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,' if tin else ''
+def unlog(x,lo,hi,sat=1.9,up=1):   # flat log footage -> normal contrast and colour, before the grade. x: 0..1, any shape ending in rgb
+    import numpy as np
+    y=np.clip((x-lo)/(hi-lo),0,1.2)**(1/up); y=np.where(y<.5,.5*(2*y)**1.25,y); y=np.where(y>.72,.72+.28*(1-np.exp(-(y-.72)/.28)),y)
+    l=(y@np.array([.2126,.7152,.0722]))[...,None]; return np.clip(l+(y-l)*sat,0,1)
+def gred(P,s,i,pre):   # GRED=True in project.py: the poskad-hijau grade, one fixed table per shot, measured from four of its pictures
+    sys.path.insert(0,str(HERE)); import numpy as np, gred_hijau as G
+    if i['trc']=='arib-std-b67': pre='setparams=color_trc=bt709,zscale=tin=bt709:min=2020_ncl:pin=2020:t=bt709:m=bt709:p=bt709,'+pre   # reads phone HDR the way that skill does
+    else: pre=tonemap(i['trc'])+pre
+    n,f,a,d=s[:4]; F=[]
+    for u in np.linspace(a+.05,a+max(d-.1,.06),4):
+        r=run('ffmpeg','-v','error','-ss',f'{u:.3f}','-i',P.d/'src'/f,'-frames:v','1','-vf',pre+'scale=480:270:in_color_matrix=bt709:in_range=tv,format=rgb24','-f','rawvideo','-').stdout
+        if len(r)==480*270*3: F.append(np.frombuffer(r,np.uint8).reshape(270,480,3))
+    o=dict(P.ns.get('GRED_OPT',{}).get(n,{})); up=o.pop('terang',1); lut=P.d/f'seg/{n}.cube'
+    if f in P.ns.get('LOG',()):
+        lo,hi=np.percentile(np.stack(F),[.5,99.5])/255; M=G.ukur([(unlog(x/255,lo,hi,up=up)*255).round().astype('u1') for x in F])
+        v=np.linspace(0,1,49); b,g,r=np.meshgrid(v,v,v,indexing='ij')           # both steps go into this shot's own table
+        with open(lut,'w') as w: w.write('LUT_3D_SIZE 49\n'); np.savetxt(w,G.gred(unlog(np.stack([r,g,b],-1).reshape(-1,3),lo,hi,up=up),M,o),fmt='%.5f')
+    else: G.tulis_lut(lut,G.ukur(F),o,33)
+    return pre+FILL.replace('flags=lanczos','flags=lanczos:in_color_matrix=bt709:in_range=tv')+f"format=gbrp,lut3d='{lut}':interp=tetrahedral,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,"
 FILL='scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,'
 def shot(P,k):
     s=P.shots[k]; n,f,a,d=s[:4]; fr=round(d*FPS); d=fr/FPS; snd=P.aud.get(n)
@@ -81,11 +100,12 @@ def shot(P,k):
         if not i: return f'{n}: cannot read {f}'
         inp=['-ss',a,'-i',p]; m=f"0:a:{i['track']}" if i['audio'] else None
         if a+d>i['dur']+.05: return f'{n}: {f} is only {i["dur"]:.1f}s long, the shot ends at {a+d:.1f}s'
-        vf=tonemap(i['trc'])+(P.turn[f]+',' if f in P.turn else '')+('crop=%d:%d:%d:%d,'%(s[4][2],s[4][3],s[4][0],s[4][1]) if len(s)>4 and s[4] else '')+FILL
+        pre=(P.turn[f]+',' if f in P.turn else '')+('crop=%d:%d:%d:%d,'%(s[4][2],s[4][3],s[4][0],s[4][1]) if len(s)>4 and s[4] else '')
+        vf=gred(P,s,i,pre) if P.ns.get('GRED') else tonemap(i['trc'])+pre+FILL
     if snd: inp+=['-ss',snd[1],'-i',P.d/'src'/snd[0]]; m=f"1:a:{(info(P.d/'src'/snd[0]) or {}).get('track',0)}"
     if not m: inp+=['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']; m='1:a:0'
     r=run('ffmpeg','-v','error','-y',*inp,'-map','0:v:0','-map',m,'-t',d,'-vf',vf+f'fps={FPS},setsar=1,format=yuv420p',
-      '-af',f'aresample=48000,apad,atrim=0:{d},afade=t=in:d=0.03,afade=t=out:st={d-.04}:d=0.04','-ac','2','-frames:v',fr,
+      '-af',f"aresample=48000,volume={P.ns.get('GAIN',{}).get(n,0)}dB,alimiter=limit=0.89:level=disabled:latency=1,apad,atrim=0:{d},afade=t=in:d=0.03,afade=t=out:st={d-.04}:d=0.04",'-ac','2','-frames:v',fr,
       '-c:v','libx264','-preset','veryfast','-crf','12','-threads','2',*TAG,'-color_range','tv','-video_track_timescale','30000','-c:a','pcm_s16le',P.d/f'seg/{n}.mov',text=True)
     return f'{n}: {r.stderr[-300:]}' if r.returncode or r.stderr.strip() else None
 def cut(P,names):

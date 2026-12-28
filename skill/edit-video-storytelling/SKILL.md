@@ -79,6 +79,15 @@ Isi `captions(T)`. `tx` tulisan tangan, `q` dialog sebenar dengan tanda petik, `
 
 Untuk pembetulan, simpan sebagai `v2`, `v3`; jangan tindih versi lama. Ubah hanya apa yang diminta.
 
+### Warna dan bunyi (pilihan, dalam `project.py`)
+
+Warna asal dikekalkan kecuali pengguna minta gred.
+
+- `GRED=True`: gred hijau alpine daripada skill `poskad-hijau`, satu jadual tetap bagi setiap shot. Perlu `numpy scipy opencv-python-headless`.
+- `LOG={'fail.mp4'}`: rakaman log (kelabu, pudar) ditukar ke warna biasa dahulu, kemudian digred.
+- `GRED_OPT={'shot':{'angkat_bayang':6}}`: pembetulan bagi satu shot; `'terang':1.3` mencerahkan muka dalam shot log.
+- `GAIN={'shot':8}`: kuat atau perlahankan bunyi satu shot dalam dB, supaya orang bercakap jelas dan angin atau enjin tak menenggelamkan.
+
 ### 8. Hantar
 Hantar fail `- share.mp4`. Tulis mesej pendek:
 1. Tajuk, panjang, dan jalan cerita ikut babak.
