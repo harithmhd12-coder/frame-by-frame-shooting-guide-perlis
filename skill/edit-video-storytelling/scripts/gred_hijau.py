@@ -46,7 +46,9 @@ def gred(rgb, S, o=None):
     g = sm(h, 80, 102) * (1 - sm(h, 172, 196)) * sm(C, 7, 18) * sm(L, gl0 - .01, gl0 * 1.4 + .01)
     w = ((1 - sm(h, 72, 92)) + sm(h, 335, 352)).clip(0, 1) * sm(C, 9, 22)
     k = ((1 - sm(h, 70, 90)) + sm(h, 325, 345)).clip(0, 1) * sm(C, 3, 12) * np.maximum(1 - sm(L, 58, 70), sm(h, 8, 20) * (1 - sm(h, 70, 82)) * sm(C, 3.5, 8))
-    w = np.maximum(w, k); kering = sm(h, 66, 84) * (1 - sm(h, 125, 150)) * sm(C, 10, 15) * (1 - g) * (1 - sm(L, 40, 55))
+    w = np.maximum(w, k); kk = 0
+    if o.get('kain_krim'): kk = ((1 - sm(h, 84, 104)) + sm(h, 320, 340)).clip(0, 1) * sm(C, 1.5, 4) * (1 - sm(C, 17, 25)) * sm(L, 48, 62) * (1 - g); w = np.maximum(w, kk)   # kain krim/putih besar: satu warna, tak bertompok
+    kering = sm(h, 66, 84) * (1 - sm(h, 125, 150)) * sm(C, 10, 15) * (1 - g) * (1 - sm(L, 40, 55))
     kb = o.get('kekal_biru'); u = sm(h, 215, 240) * (1 - sm(h, 295, 315)) * (sm(C, 8, 18) if kb else sm(C, 16, 32)) * (1 - sm(L, *((84, 94) if kb else (54, 68))))
     jp = {None: 0, False: 0, 'kereta': 1, 'awan': 2, 'teduh': 3}[o.get('tanah')]; e = 0
     if jp:                                                      # babak jalan tanah: satu warna tanah sekata, bukan jingga bertompok
@@ -67,7 +69,7 @@ def gred(rgb, S, o=None):
         hw = ((h + 90) % 360) - 90; h3 = np.radians(np.clip(74 + (hw - 58) * .6, 58, 98) - 14 * sm(C, 17, 24) * (1 - sm(hw, 58, 66))); C3 = np.minimum(C * .88 + 1, 8.5 + .33 * C)
         oa = (1 - e) * oa + e * C3 * np.cos(h3); ob = (1 - e) * ob + e * C3 * np.sin(h3); oa, ob = oa - 1.5 * u, ob - 3 * u
     # 4) kulit simpan sebahagian cahaya asal dan sedikit hangat
-    sk = sm(h, 12, 26) * (1 - sm(h, 68, 82)) * sm(C, 5, 11) * sm(L, 18, 34) * (1 - g)
+    sk = sm(h, 12, 26) * (1 - sm(h, 68, 82)) * sm(C, 5, 11) * sm(L, 18, 34) * (1 - g) * (1 - kk)
     LL = g * L2 + (1 - g) * (L1 + sk * .38 * np.maximum(L - L1, 0)); LL = LL + o.get('angkat_bayang', 0) * sm(LL, 6, 22) * (1 - sm(LL, 48, 72))
     f = sk * (1 - sm(C, 14, 24)); oa = oa + 1.5 * f; ob = ob + 4.5 * f
     z = np.stack([LL, oa, ob], -1).astype(np.float32)
