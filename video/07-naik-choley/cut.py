@@ -1,0 +1,41 @@
+D='./'
+W,H,FPS=1920,1080,30
+# clip: (id,file,start,dur)   photo: (id,file,None,dur,(crop centre x,centre y,width),(sound file,start))
+SHOTS=[
+ ('kejar','v799.mp4',8.0,3.2),
+ ('choley','v768.mp4',16.8,2.2),
+ ('tajuk','v746.mp4',7.2,3.2),
+ ('driver','v768.mp4',5.2,2.4),
+ ('cermin','v783.mp4',17.2,2.6),
+ ('vip','v746.mp4',12.8,2.6),
+ ('pose','v746.mp4',16.3,3.4),
+ ('geng','v768.mp4',12.0,3.4),
+ ('jalan','v934.mp4',11.0,2.6),
+ ('potong','v955.mp4',10.6,2.2),
+ ('sawah','v783.mp4',1.0,3.0),
+ ('jambatan','v911.mp4',2.4,2.2),
+ ('kagum','v902.mp4',3.0,2.4),
+ ('cakap','vn2.mp4',5.8,2.3),
+ ('sampai','vn2.mp4',14.9,2.3),
+ ('thai','vn2.mp4',19.0,2.4),
+ ('sempadan','vn2.mp4',26.7,2.4),
+ ('nara','vn2.mp4',30.0,3.0),
+ ('pagar','vn2.mp4',33.0,2.4),
+ ('tulisan','vn2.mp4',35.4,3.4),
+ ('masuk','vn2.mp4',44.3,1.9),
+ ('g1','vn2.mp4',47.2,1.8),
+ ('g2','vn2.mp4',50.6,1.3),
+ ('g3','vn2.mp4',53.0,1.3),
+ ('istana','IMG_5881.MOV',2.0,3.0),
+ ('terusan','v989.mp4',1.2,4.6),
+ ('lubang','IMG_5911.MOV',0.5,3.4),
+ ('tebing','IMG_n1.MOV',0.1,2.0),
+ ('zoom','IMG_n1.MOV',2.2,2.0,(560,480,960,540)),
+ ('sedondon','IMG_5917.png',None,2.6,(1512,2080,3024),('IMG_5922.MOV',1.0)),
+ ('selfie','IMG_5915.png',None,1.6,(1674,1960,2700),('IMG_5922.MOV',3.6)),
+ ('bot','IMG_5912.MOV',5.3,3.8),
+ ('tamat','IMG_5927.png',None,3.2,(1600,1900,2700),('IMG_5922.MOV',6.0)),
+]
+T={}; t=0
+for s in SHOTS: T[s[0]]=(round(t,3),round(t+s[3],3)); t+=s[3]
+TOTAL=round(t,3)

@@ -1,0 +1,20 @@
+# footage, video siap dan fail sementara tak masuk repo
+*.mp4
+*.mov
+*.MOV
+*.HEIC
+*.wav
+*.skill
+video/*/src
+video/*/seg/
+video/*/chk/
+video/*/txt/
+video/*/sheets/
+video/*/pic/
+guide-insta360-ace/html/
+guide-telefon/orig.pdf
+guide-telefon/fr/
+guide-telefon/*.pdf
+__pycache__/
+node_modules/
+.env*
