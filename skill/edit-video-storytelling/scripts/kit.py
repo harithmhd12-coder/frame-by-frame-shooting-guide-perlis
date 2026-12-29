@@ -71,8 +71,8 @@ def unlog(x,lo,hi,sat=1.9,up=1):   # flat log footage -> normal contrast and col
     import numpy as np
     y=np.clip((x-lo)/(hi-lo),0,1.2)**(1/up); y=np.where(y<.5,.5*(2*y)**1.25,y); y=np.where(y>.72,.72+.28*(1-np.exp(-(y-.72)/.28)),y)
     l=(y@np.array([.2126,.7152,.0722]))[...,None]; return np.clip(l+(y-l)*sat,0,1)
-def gred(P,s,i,pre):   # GRED=True in project.py: the poskad-hijau grade, one fixed table per shot, measured from four of its pictures
-    sys.path.insert(0,str(HERE)); import numpy as np, gred_hijau as G
+def gred(P,s,i,pre):   # GRED=True in project.py: the poskad-hijau grade; GRED='alpen': gred_alpen.py. One fixed table per shot, measured from four of its pictures
+    sys.path.insert(0,str(HERE)); import numpy as np, importlib; g=P.ns['GRED']; G=importlib.import_module('gred_'+(g if isinstance(g,str) else 'hijau'))
     if i['trc']=='arib-std-b67': pre='setparams=color_trc=bt709,zscale=tin=bt709:min=2020_ncl:pin=2020:t=bt709:m=bt709:p=bt709,'+pre   # reads phone HDR the way that skill does
     else: pre=tonemap(i['trc'])+pre
     n,f,a,d=s[:4]; F=[]
@@ -85,7 +85,7 @@ def gred(P,s,i,pre):   # GRED=True in project.py: the poskad-hijau grade, one fi
         v=np.linspace(0,1,49); b,g,r=np.meshgrid(v,v,v,indexing='ij')           # both steps go into this shot's own table
         with open(lut,'w') as w: w.write('LUT_3D_SIZE 49\n'); np.savetxt(w,G.gred(unlog(np.stack([r,g,b],-1).reshape(-1,3),lo,hi,up=up),M,o),fmt='%.5f')
     else: G.tulis_lut(lut,G.ukur(F),o,33)
-    return pre+FILL.replace('flags=lanczos','flags=lanczos:in_color_matrix=bt709:in_range=tv')+f"format=gbrp,lut3d='{lut}':interp=tetrahedral,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,"
+    return pre+FILL.replace('flags=lanczos','flags=lanczos:in_color_matrix=bt709:in_range=tv')+f"format=gbrp,lut3d='{lut}':interp=tetrahedral,{getattr(G,'TEPI','')}scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,"
 FILL='scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,'
 def shot(P,k):
     s=P.shots[k]; n,f,a,d=s[:4]; fr=round(d*FPS); d=fr/FPS; snd=P.aud.get(n)
