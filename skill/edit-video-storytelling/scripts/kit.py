@@ -101,19 +101,47 @@ def shot(P,k):
         inp=['-ss',a,'-i',p]; m=f"0:a:{i['track']}" if i['audio'] else None
         if a+d>i['dur']+.05: return f'{n}: {f} is only {i["dur"]:.1f}s long, the shot ends at {a+d:.1f}s'
         pre=(P.turn[f]+',' if f in P.turn else '')+('crop=%d:%d:%d:%d,'%(s[4][2],s[4][3],s[4][0],s[4][1]) if len(s)>4 and s[4] else '')
-        vf=gred(P,s,i,pre) if P.ns.get('GRED') else tonemap(i['trc'])+pre+FILL
+        vf=gred(P,s,i,pre) if P.ns.get('GRED') and f not in P.ns.get('SIAP',()) else tonemap(i['trc'])+pre+FILL
     if snd: inp+=['-ss',snd[1],'-i',P.d/'src'/snd[0]]; m=f"1:a:{(info(P.d/'src'/snd[0]) or {}).get('track',0)}"
     if not m: inp+=['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']; m='1:a:0'
     r=run('ffmpeg','-v','error','-y',*inp,'-map','0:v:0','-map',m,'-t',d,'-vf',vf+f'fps={FPS},setsar=1,format=yuv420p',
       '-af',f"aresample=48000,volume={P.ns.get('GAIN',{}).get(n,0)}dB,alimiter=limit=0.89:level=disabled:latency=1,apad,atrim=0:{d},afade=t=in:d=0.03,afade=t=out:st={d-.04}:d=0.04",'-ac','2','-frames:v',fr,
       '-c:v','libx264','-preset','veryfast','-crf','12','-threads','2',*TAG,'-color_range','tv','-video_track_timescale','30000','-c:a','pcm_s16le',P.d/f'seg/{n}.mov',text=True)
     return f'{n}: {r.stderr[-300:]}' if r.returncode or r.stderr.strip() else None
+def bunyi(P):   # EKOR in project.py: one sound track for the whole film. A word that is still being said at a cut runs on a little under the next shot
+    import numpy as np
+    E,Q,G=P.ns['EKOR'],P.ns.get('HENTI',{}),P.ns.get('GAIN',{}); R=48000
+    def one(k):
+        n,f,a,d=P.shots[k][:4]; d=round(d*FPS)/FPS; f,a=P.aud.get(n,(f,a)); e=E.get(n,E.get('*',.2))
+        if k+1<len(P.shots):                       # the next shot goes on in the same sound: no overlap, no fade
+            m,g,b,_=P.shots[k+1][:4]; g,b=P.aud.get(m,(g,b)); on=g==f and b is not None and a is not None and abs(b-a-d)<.02
+        else: on=False
+        j=0; p=P.d/'src'/f; al=[] if a is None else [x for x in json.loads(run('ffprobe','-v','error','-show_streams','-of','json',p).stdout or '{}').get('streams',[]) if x['codec_type']=='audio']; ok=[i for i,x in enumerate(al) if x.get('codec_name','unknown') not in ('unknown','none','apac')]
+        if not ok: return k,np.zeros((0,2),'f4'),on
+        e=0 if on or n in Q else e; x=np.frombuffer(run('ffmpeg','-v','error','-ss',a,'-i',p,'-map',f'0:a:{ok[0]}','-t',d+e,'-af',f"aresample={R},volume={G.get(n,0)}dB,alimiter=limit=0.89:level=disabled:latency=1",'-ac','2','-f','f32le','-').stdout,'<f4').reshape(-1,2).copy()
+        t=np.arange(len(x))/R
+        if n in Q: x*=np.clip((Q[n]+.06-t)/.12,.0,1)[:,None]
+        elif e and len(x)>d*R: x[int(d*R):]*=np.linspace(1,0,len(x)-int(d*R))[:,None]**1.5
+        return k,x,on
+    with ThreadPoolExecutor(CORES) as ex: A=list(ex.map(one,range(len(P.shots))))
+    T=np.zeros((round(P.total*R)+R*2,2),'f4'); was=False; f=int(.03*R)
+    for k,x,on in A:
+        i=round(P.T[P.shots[k][0]][0]*R)
+        if len(x)>2*f:
+            if not was: x[:f]*=np.linspace(0,1,f)[:,None]
+            if not on: x[-f:]*=np.linspace(1,0,f)[:,None]
+            T[i:i+len(x)]+=x[:len(T)-i]
+        was=on
+    o=P.d/'seg/bunyi.wav'
+    with wave.open(str(o),'w') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(R); w.writeframes((np.clip(T[:round(P.total*R)],-.97,.97)*32767).astype('<i2').tobytes())
+    return o
 def cut(P,names):
     ks=[k for k,s in enumerate(P.shots) if not names or s[0] in names or not (P.d/f'seg/{s[0]}.mov').exists()]
     with ThreadPoolExecutor(CORES) as ex: bad=[x for x in ex.map(lambda k:shot(P,k),ks) if x]
     if bad: print(*bad,sep='\n'); sys.exit(1)
     (P.d/'seg/list.txt').write_text(''.join(f"file '{s[0]}.mov'\n" for s in P.shots))
-    ff('-f','concat','-safe','0','-i',P.d/'seg/list.txt','-c','copy',P.d/'seg/cut.mov')
+    if 'EKOR' in P.ns: ff('-f','concat','-safe','0','-i',P.d/'seg/list.txt','-i',bunyi(P),'-map','0:v','-map','1:a','-c','copy',P.d/'seg/cut.mov')
+    else: ff('-f','concat','-safe','0','-i',P.d/'seg/list.txt','-c','copy',P.d/'seg/cut.mov')
     got=int(run('ffprobe','-v','error','-count_packets','-select_streams','v','-show_entries','stream=nb_read_packets','-of','csv=p=0',P.d/'seg/cut.mov',text=True).stdout.strip().strip(','))
     if got!=P.n: sys.exit(f'rough cut has {got} frames, wanted {P.n}: run "cut" again with no shot names')
     row=math.ceil(P.total*1.5/8)

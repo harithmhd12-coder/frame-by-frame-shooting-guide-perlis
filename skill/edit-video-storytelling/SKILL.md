@@ -87,6 +87,10 @@ Warna asal dikekalkan kecuali pengguna minta gred.
 - `LOG={'fail.mp4'}`: rakaman log (kelabu, pudar) ditukar ke warna biasa dahulu, kemudian digred.
 - `GRED='alpen'`: gred sinematik gelap dan hangat (langit biru teal, rumput dan kulit keemasan, daun hijau tua, tepi gelap sikit). `GRED=True` pula gred hijau.
 - `GRED_OPT={'shot':{'angkat_bayang':6}}`: pembetulan bagi satu shot; `'terang':1.3` mencerahkan muka dalam shot log; `'kulit_terang':True` bila muka atau tangan yang kena matahari terik jadi tompok kelabu-hijau; `'langit_rata':True` bila langit mendung nampak berjalur.
+- `EKOR={'*':.22}`: hujung perkataan di setiap potongan disambung sikit (saat) bawah shot berikutnya, supaya perkataan tak terputus. Nama shot boleh diberi nilai sendiri.
+- `HENTI={'shot':2.66}`: bunyi shot tu dipudarkan pada saat ke-2.66, bila ayat baru bermula betul-betul sebelum potongan.
+- `SIAP={'peta_mula.mp4'}`: fail yang dah siap warnanya, contohnya animasi peta. Tak digred lagi.
+- Sebelum hantar, semak setiap potongan: ada orang tengah bercakap di permulaan atau penghujung? Panjangkan shot sampai habis ayat dulu, `EKOR` cuma untuk baki bunyi.
 - `GAIN={'shot':8}`: kuat atau perlahankan bunyi satu shot dalam dB, supaya orang bercakap jelas dan angin atau enjin tak menenggelamkan.
 
 ### 8. Hantar
