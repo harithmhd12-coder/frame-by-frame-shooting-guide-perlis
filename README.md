@@ -23,18 +23,18 @@ python3 merge.py "Guide Insta360 Ace - Trip Perlis.pdf"
 
 ## Edit video
 
-Video 10 hingga 21 guna `kit.py`. Letak footage dalam `src/` di folder video, kemudian:
+Video 10 hingga 22 guna `kit.py`. Letak footage dalam `src/` di folder video, kemudian:
 
 ```
 KIT="python3 -I skill/edit-video-storytelling/scripts/kit.py"
-V="$PWD/video/21-memori-perlis-v9"
+V="$PWD/video/22-memori-perlis-v10"
 mkdir -p "$V"/{src,seg,chk,txt}
 $KIT cut "$V"
 $KIT check "$V"
-$KIT final "$V" "$PWD/Memori Perlis v9"
+$KIT final "$V" "$PWD/Memori Perlis v10"
 ```
 
-Video 20 dan 21 ada peta miniatur dengan bas yang bergerak antara lokasi. Skripnya dalam `video/21-memori-perlis-v9/peta/` (perlu Blender `bpy` 4.5, `numpy`, `opencv`). Peta tu ilustrasi, bukan ikut skala. Folder kerja ditetapkan dengan `PETA_KERJA`, folder repo dengan `REPO`:
+Video 20 hingga 22 ada peta miniatur dengan bas yang bergerak antara lokasi. Skripnya dalam `video/22-memori-perlis-v10/peta/` (perlu Blender `bpy` 4.5, `numpy`, `opencv`). Peta tu ilustrasi, bukan ikut skala. Folder kerja ditetapkan dengan `PETA_KERJA`, folder repo dengan `REPO`:
 
 1. `tex.py 200` (tanah, air, jalan), `scene.py map` (peta besar), `scene.py bus` dan `scene.py cloud`, kemudian salin `peta.png` ke `peta_v8.png` dan jalankan `papan.py` (papan Nurmz Selera Kampung dan Tasik Timah Tasoh)
 2. `foto.py` ambil gambar pertama dan terakhir setiap lokasi, `akhirfoto.py` gambar penutup, `bunyi.py` bunyi dalam bas
