@@ -79,13 +79,13 @@ def gred(P,s,i,pre):   # GRED=True in project.py: the poskad-hijau grade; GRED='
     for u in np.linspace(a+.05,a+max(d-.1,.06),4):
         r=run('ffmpeg','-v','error','-ss',f'{u:.3f}','-i',P.d/'src'/f,'-frames:v','1','-vf',pre+'scale=480:270:in_color_matrix=bt709:in_range=tv,format=rgb24','-f','rawvideo','-').stdout
         if len(r)==480*270*3: F.append(np.frombuffer(r,np.uint8).reshape(270,480,3))
-    o=dict(P.ns.get('GRED_OPT',{}).get(n,{})); up=o.pop('terang',1); lut=P.d/f'seg/{n}.cube'
+    o=dict(P.ns.get('GRED_OPT',{}).get(n,{})); up=o.pop('terang',1); rata='gradfun=4:24,' if o.pop('langit_rata',0) else ''; lut=P.d/f'seg/{n}.cube'
     if f in P.ns.get('LOG',()):
         lo,hi=np.percentile(np.stack(F),[.5,99.5])/255; M=G.ukur([(unlog(x/255,lo,hi,up=up)*255).round().astype('u1') for x in F])
         v=np.linspace(0,1,49); b,g,r=np.meshgrid(v,v,v,indexing='ij')           # both steps go into this shot's own table
         with open(lut,'w') as w: w.write('LUT_3D_SIZE 49\n'); np.savetxt(w,G.gred(unlog(np.stack([r,g,b],-1).reshape(-1,3),lo,hi,up=up),M,o),fmt='%.5f')
     else: G.tulis_lut(lut,G.ukur(F),o,33)
-    return pre+FILL.replace('flags=lanczos','flags=lanczos:in_color_matrix=bt709:in_range=tv')+f"format=gbrp,lut3d='{lut}':interp=tetrahedral,{getattr(G,'TEPI','')}scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,"
+    return pre+FILL.replace('flags=lanczos','flags=lanczos:in_color_matrix=bt709:in_range=tv')+f"format=gbrp,lut3d='{lut}':interp=tetrahedral,{rata}{getattr(G,'TEPI','')}scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,"
 FILL='scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,'
 def shot(P,k):
     s=P.shots[k]; n,f,a,d=s[:4]; fr=round(d*FPS); d=fr/FPS; snd=P.aud.get(n)

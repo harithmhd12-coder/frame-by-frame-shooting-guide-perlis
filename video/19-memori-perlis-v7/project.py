@@ -7,6 +7,8 @@ for k,v in (('peace',1.35),('pandang',1.35),('tingkap',1.25),('lauk',1.15),('sik
 GRED_OPT['atas']={'angkat_bayang':8}; GRED_OPT['sekali']={'angkat_bayang':8}; GRED_OPT['siluet']={'angkat_bayang':7,'baiki_kulit':.85}
 for k in ('nelayan','subuh','dua','udang2','turunlah'): GRED_OPT[k]={'angkat_bayang':8}
 for k in 'lidah ungu driver babai intip sembang tenung semua artis abang larat catwalk juara cuba van'.split(): GRED_OPT.setdefault(k,{})['kulit_terang']=True
+for k in ('pakcik','try','lama','baik','nipis','toreh','kulit','tunggu'): GRED_OPT.setdefault(k,{})['angkat_bayang']=6
+for k in ('taknampak','kabus','kabus2','rumah','redup','skyview','jerai','emas'): GRED_OPT.setdefault(k,{})['langit_rata']=True
 GRED_OPT['keluar']={'kain_krim':True}
 X='dji_export_20261226_125357_1798261051291_editor.mp4'
 def P(y): return (0,y,2160,1215)
