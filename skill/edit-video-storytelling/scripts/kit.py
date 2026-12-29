@@ -250,7 +250,8 @@ def final(P,base,replace):
     if any([p.wait() for p in ps]): sys.exit('render failed')
     (P.d/'seg/parts.txt').write_text(''.join(f"file '_{a}.mp4'\n" for a in e[:-1]))
     ff('-f','concat','-safe','0','-i',P.d/'seg/parts.txt','-i',P.d/'seg/cut.mov','-map','0:v','-map','1:a','-c:v','copy','-af',f'afade=t=out:st={P.total-.8}:d=0.8','-c:a','aac','-b:a','256k','-t',P.total,'-movflags','+faststart',full)
-    ff('-i',full,'-c:v','libx264','-preset','veryfast','-crf','20','-maxrate','12M','-bufsize','24M',*TAG,'-c:a','copy','-movflags','+faststart',share)
+    m=min(12,3080/P.total)                                       # long videos: keep the share file under 400 MiB
+    ff('-i',full,'-c:v','libx264','-preset','veryfast' if m==12 else 'medium','-crf','20','-maxrate',f'{m:.2f}M','-bufsize',f'{2*m:.2f}M',*TAG,'-c:a','copy','-movflags','+faststart',share)
     import numpy as np
     def pcm(f): return np.frombuffer(run('ffmpeg','-v','error','-i',f,'-vn','-ac','1','-ar','16000','-f','s16le','-').stdout,'<i2').astype(float)
     ok=True; ref=pcm(P.d/'seg/cut.mov')

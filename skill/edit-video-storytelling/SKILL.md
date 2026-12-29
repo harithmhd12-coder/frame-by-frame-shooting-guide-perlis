@@ -85,7 +85,7 @@ Warna asal dikekalkan kecuali pengguna minta gred.
 
 - `GRED=True`: gred hijau alpine daripada skill `poskad-hijau`, satu jadual tetap bagi setiap shot. Perlu `numpy scipy opencv-python-headless`.
 - `LOG={'fail.mp4'}`: rakaman log (kelabu, pudar) ditukar ke warna biasa dahulu, kemudian digred.
-- `GRED_OPT={'shot':{'angkat_bayang':6}}`: pembetulan bagi satu shot; `'terang':1.3` mencerahkan muka dalam shot log.
+- `GRED_OPT={'shot':{'angkat_bayang':6}}`: pembetulan bagi satu shot; `'terang':1.3` mencerahkan muka dalam shot log; `'kulit_terang':True` bila muka atau tangan yang kena matahari terik jadi tompok kelabu-hijau.
 - `GAIN={'shot':8}`: kuat atau perlahankan bunyi satu shot dalam dB, supaya orang bercakap jelas dan angin atau enjin tak menenggelamkan.
 
 ### 8. Hantar
