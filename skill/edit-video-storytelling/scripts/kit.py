@@ -115,8 +115,10 @@ def cakap(P,T,R=48000):   # when somebody speaks: voice detection on the film's 
     import numpy as np
     x=T[:len(T)//3*3].mean(1).reshape(-1,3).mean(1).astype('f4'); O=[]
     try:
+        if not P.ns.get('MUZIK_OPT',{}).get('vad',True): raise StopIteration          # 'vad':False = only the quoted captions count (short, fast films)
         from faster_whisper.vad import get_speech_timestamps,VadOptions
         O=[(q['start']/16000,q['end']/16000) for q in get_speech_timestamps(x,VadOptions(threshold=.35,min_speech_duration_ms=150,min_silence_duration_ms=300,speech_pad_ms=60))]
+    except StopIteration: pass
     except ImportError: print('no faster_whisper: the music follows the captions only')
     P.E.clear(); P.ns['captions'](P.T)
     O+=[(float(a),float(b)) for k,z,a,b in P.E if k=='t' and '"' in z[0]]

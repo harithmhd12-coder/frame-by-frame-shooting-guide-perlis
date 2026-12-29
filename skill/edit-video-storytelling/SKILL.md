@@ -90,7 +90,7 @@ Warna asal dikekalkan kecuali pengguna minta gred.
 - `EKOR={'*':.22}`: hujung perkataan di setiap potongan disambung sikit (saat) bawah shot berikutnya, supaya perkataan tak terputus. Nama shot boleh diberi nilai sendiri.
 - `HENTI={'shot':2.66}`: bunyi shot tu dipudarkan pada saat ke-2.66, bila ayat baru bermula betul-betul sebelum potongan.
 - `SIAP={'peta_mula.mp4'}`: fail yang dah siap warnanya, contohnya animasi peta. Tak digred lagi.
-- `MUZIK={'shot':('muzik/lagu.mp3',0)}` (perlu `EKOR`): lagu latar dari shot tu sampai lagu seterusnya, bermula dari saat yang diberi. Muzik turun sendiri bila ada orang bercakap dan naik semula lepas tu. `MUZIK_DIAM=('shot',)`: tempat tu dah ada lagu sendiri. `MUZIK_OPT={'buka':1.5,'cakap':-16,'latar':-4}`: tahap dalam dB berbanding suara. Semak lesen lagu sebelum guna.
+- `MUZIK={'shot':('muzik/lagu.mp3',0)}` (perlu `EKOR`): lagu latar dari shot tu sampai lagu seterusnya, bermula dari saat yang diberi. Muzik turun sendiri bila ada orang bercakap dan naik semula lepas tu. `MUZIK_DIAM=('shot',)`: tempat tu dah ada lagu sendiri. `MUZIK_OPT={'buka':1.5,'cakap':-16,'latar':-4}`: tahap dalam dB berbanding suara (`'vad':False`: ikut teks dalam tanda petikan sahaja, untuk teaser pendek). Semak lesen lagu sebelum guna.
 - Sebelum hantar, semak setiap potongan: ada orang tengah bercakap di permulaan atau penghujung? Panjangkan shot sampai habis ayat dulu, `EKOR` cuma untuk baki bunyi.
 - `GAIN={'shot':8}`: kuat atau perlahankan bunyi satu shot dalam dB, supaya orang bercakap jelas dan angin atau enjin tak menenggelamkan.
 
