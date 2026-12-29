@@ -108,6 +108,44 @@ def shot(P,k):
       '-af',f"aresample=48000,volume={P.ns.get('GAIN',{}).get(n,0)}dB,alimiter=limit=0.89:level=disabled:latency=1,apad,atrim=0:{d},afade=t=in:d=0.03,afade=t=out:st={d-.04}:d=0.04",'-ac','2','-frames:v',fr,
       '-c:v','libx264','-preset','veryfast','-crf','12','-threads','2',*TAG,'-color_range','tv','-video_track_timescale','30000','-c:a','pcm_s16le',P.d/f'seg/{n}.mov',text=True)
     return f'{n}: {r.stderr[-300:]}' if r.returncode or r.stderr.strip() else None
+def tulis_wav(o,x,R=48000):
+    import numpy as np
+    with wave.open(str(o),'w') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(R); w.writeframes((np.clip(x,-.97,.97)*32767).astype('<i2').tobytes())
+def cakap(P,T,R=48000):   # when somebody speaks: voice detection on the film's own sound, plus every caption in "quotes"
+    import numpy as np
+    x=T[:len(T)//3*3].mean(1).reshape(-1,3).mean(1).astype('f4'); O=[]
+    try:
+        from faster_whisper.vad import get_speech_timestamps,VadOptions
+        O=[(q['start']/16000,q['end']/16000) for q in get_speech_timestamps(x,VadOptions(threshold=.35,min_speech_duration_ms=150,min_silence_duration_ms=300,speech_pad_ms=60))]
+    except ImportError: print('no faster_whisper: the music follows the captions only')
+    P.E.clear(); P.ns['captions'](P.T)
+    O+=[(float(a),float(b)) for k,z,a,b in P.E if k=='t' and '"' in z[0]]
+    return sorted(O)
+def muzik(P,T,R=48000):   # MUZIK in project.py: {shot where the song starts: (file in src/, second to start from)}. MUZIK_DIAM: shots that have a song of their own
+    import numpy as np
+    M=list(P.ns['MUZIK'].items()); O=P.ns.get('MUZIK_OPT',{}); N=len(T); r=100; n=N*r//R+2; t=np.arange(n)/r; S=cakap(P,T)
+    lev=lambda x: 20*np.log10(np.sqrt(np.mean(x**2))+1e-9)
+    v=[lev(T[int(a*R):int(b*R)]) for a,b in S if b-a>.4]; v=float(np.median(v)); buka,rendah=v+O.get('buka',1.5),v+O.get('cakap',-16)      # dB: between the talking, under the talking
+    J=[]
+    for a,b in S:                                                  # gaps shorter than 1.4 s stay low: the music does not pump
+        if J and a-J[-1][1]<O.get('rapat',1.4): J[-1][1]=max(J[-1][1],b)
+        else: J.append([a,b])
+    g=np.full(n,buka)
+    for a,b in J:                                                  # down in .45 s before the first word, back up in 1.1 s after the last one
+        u=np.minimum(np.clip((t-(a-.55))/.45,0,1),np.clip((b+.25+1.1-t)/1.1,0,1)); u=u*u*(3-2*u); g=np.minimum(g,buka+(rendah-buka)*u)
+    D=np.ones(n)
+    for q in P.ns.get('MUZIK_DIAM',()): a,b=P.T[q]; D=np.minimum(D,1-np.clip(np.minimum((t-(a-.5))/.5,(b+.5-t)/.5),0,1))
+    G=10**(g/20)*D; o=np.zeros((N,2),'f4')
+    for i,(k,(f,s)) in enumerate(M):
+        a=P.T[k][0]; b=P.T[M[i+1][0]][0]+.5 if i+1<len(M) else P.total; L=b-a
+        x=np.frombuffer(run('ffmpeg','-v','error','-ss',s,'-i',P.d/'src'/f,'-t',L,'-ac','2','-ar',R,'-f','f32le','-').stdout,'<f4').reshape(-1,2).copy(); x/=10**(lev(x)/20)       # every song equally loud
+        if len(x)<(L-.6)*R: print(f'song {f} is {L-len(x)/R:.1f}s too short from {k}')
+        w=np.arange(len(x))/R; x*=(np.clip(w/.25,0,1)*(np.clip((L-w)/1.0,0,1) if i+1<len(M) else 1))[:,None]; j=round(a*R); x=x[:N-j]; o[j:j+len(x)]+=x
+    latar=10**(O.get('latar',-4)/20*np.clip((g-rendah)/(buka-rendah),0,1)*D)          # the place itself steps back a little where only the music plays
+    y=T*np.interp(np.arange(N)/R,t,latar)[:,None].astype('f4')+o*np.interp(np.arange(N)/R,t,G)[:,None].astype('f4')
+    pk=np.abs(y[:N//480*480]).reshape(-1,480,2).max((1,2)); pk=np.array([pk[max(0,i-2):i+3].max() for i in range(len(pk))]); h=np.minimum(1,.93/np.maximum(pk,1e-6)); h=np.convolve(np.pad(h,3,'edge'),np.ones(7)/7,'valid'); y*=np.interp(np.arange(N)/480-.5,np.arange(len(h)),h)[:,None].astype('f4')
+    c=sum(b-a for a,b in J); print(f'music: speech {v:.0f} dB, music {buka:.0f} dB alone and {rendah:.0f} dB under talking ({c:.0f}s of {P.total:.0f}s)')
+    np.save(P.d/'txt/muzik_gain.npy',np.c_[t,g,D]); return y
 def bunyi(P):   # EKOR in project.py: one sound track for the whole film. A word that is still being said at a cut runs on a little under the next shot
     import numpy as np
     E,Q,G=P.ns['EKOR'],P.ns.get('HENTI',{}),P.ns.get('GAIN',{}); R=48000
@@ -132,6 +170,7 @@ def bunyi(P):   # EKOR in project.py: one sound track for the whole film. A word
             if not on: x[-f:]*=np.linspace(1,0,f)[:,None]
             T[i:i+len(x)]+=x[:len(T)-i]
         was=on
+    if 'MUZIK' in P.ns: tulis_wav(P.d/'seg/suara.wav',T[:round(P.total*R)]); T=muzik(P,T)
     o=P.d/'seg/bunyi.wav'
     with wave.open(str(o),'w') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(R); w.writeframes((np.clip(T[:round(P.total*R)],-.97,.97)*32767).astype('<i2').tobytes())
     return o

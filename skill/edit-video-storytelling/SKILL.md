@@ -16,7 +16,7 @@ Ini datang daripada teguran pengguna sendiri pada video-video sebelum ini. Ikut 
 | Perkara | Peraturan | Kenapa |
 |---|---|---|
 | Warna | Tak grading langsung. Klip HDR telefon ditukar ke biasa (skrip buat sendiri) | "grading tak payah kacau, biarkan dia raw" |
-| Audio | Kekalkan audio asal klip. Jangan tambah muzik atau sfx | Dia letak muzik sendiri |
+| Audio | Kekalkan audio asal klip. Jangan tambah muzik atau sfx kecuali dia minta. Kalau minta, guna `MUZIK` dan lagu yang berlesen bebas guna sahaja | Dia selalu letak muzik sendiri |
 | Tulisan | Handwriting sahaja, putih dan kuning, ditulis dari kiri ke kanan | "Tema dia handwriting" |
 | Nada | Playful, mengusik, bersahaja. Bukan sentimental, bukan kata-kata hikmah | Ending "yang luka pun boleh tumbuh balik" ditolak: "Cringe do" |
 | Potongan | Hard cut, kelajuan normal, penuh 16:9. Tiada bar hitam, slow motion atau transition | Versi cinematic ditolak: "kekal storytelling macam biasa" |
@@ -90,6 +90,7 @@ Warna asal dikekalkan kecuali pengguna minta gred.
 - `EKOR={'*':.22}`: hujung perkataan di setiap potongan disambung sikit (saat) bawah shot berikutnya, supaya perkataan tak terputus. Nama shot boleh diberi nilai sendiri.
 - `HENTI={'shot':2.66}`: bunyi shot tu dipudarkan pada saat ke-2.66, bila ayat baru bermula betul-betul sebelum potongan.
 - `SIAP={'peta_mula.mp4'}`: fail yang dah siap warnanya, contohnya animasi peta. Tak digred lagi.
+- `MUZIK={'shot':('muzik/lagu.mp3',0)}` (perlu `EKOR`): lagu latar dari shot tu sampai lagu seterusnya, bermula dari saat yang diberi. Muzik turun sendiri bila ada orang bercakap dan naik semula lepas tu. `MUZIK_DIAM=('shot',)`: tempat tu dah ada lagu sendiri. `MUZIK_OPT={'buka':1.5,'cakap':-16,'latar':-4}`: tahap dalam dB berbanding suara. Semak lesen lagu sebelum guna.
 - Sebelum hantar, semak setiap potongan: ada orang tengah bercakap di permulaan atau penghujung? Panjangkan shot sampai habis ayat dulu, `EKOR` cuma untuk baki bunyi.
 - `GAIN={'shot':8}`: kuat atau perlahankan bunyi satu shot dalam dB, supaya orang bercakap jelas dan angin atau enjin tak menenggelamkan.
 
