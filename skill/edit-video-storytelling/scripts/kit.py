@@ -127,7 +127,7 @@ def muzik(P,T,R=48000):   # MUZIK in project.py: {shot where the song starts: (f
     import numpy as np
     M=list(P.ns['MUZIK'].items()); O=P.ns.get('MUZIK_OPT',{}); N=len(T); r=100; n=N*r//R+2; t=np.arange(n)/r; S=cakap(P,T)
     lev=lambda x: 20*np.log10(np.sqrt(np.mean(x**2))+1e-9)
-    v=[lev(T[int(a*R):int(b*R)]) for a,b in S if b-a>.4]; v=float(np.median(v)); buka,rendah=v+O.get('buka',1.5),v+O.get('cakap',-16)      # dB: between the talking, under the talking
+    v=[lev(T[int(a*R):int(b*R)]) for a,b in S if b-a>.4]; v=float(np.median(v)) if v else -21.; buka,rendah=v+O.get('buka',1.5),v+O.get('cakap',-16)      # dB: between the talking, under the talking
     J=[]
     for a,b in S:                                                  # gaps shorter than 1.4 s stay low: the music does not pump
         if J and a-J[-1][1]<O.get('rapat',1.4): J[-1][1]=max(J[-1][1],b)
@@ -145,7 +145,8 @@ def muzik(P,T,R=48000):   # MUZIK in project.py: {shot where the song starts: (f
         w=np.arange(len(x))/R; x*=(np.clip(w/.25,0,1)*(np.clip((L-w)/1.0,0,1) if i+1<len(M) else 1))[:,None]; j=round(a*R); x=x[:N-j]; o[j:j+len(x)]+=x
     latar=10**(O.get('latar',-4)/20*np.clip((g-rendah)/(buka-rendah),0,1)*D)          # the place itself steps back a little where only the music plays
     y=T*np.interp(np.arange(N)/R,t,latar)[:,None].astype('f4')+o*np.interp(np.arange(N)/R,t,G)[:,None].astype('f4')
-    pk=np.abs(y[:N//480*480]).reshape(-1,480,2).max((1,2)); pk=np.array([pk[max(0,i-2):i+3].max() for i in range(len(pk))]); h=np.minimum(1,.93/np.maximum(pk,1e-6)); h=np.convolve(np.pad(h,3,'edge'),np.ones(7)/7,'valid'); y*=np.interp(np.arange(N)/480-.5,np.arange(len(h)),h)[:,None].astype('f4')
+    pk=np.abs(y[:N//480*480]).reshape(-1,480,2).max((1,2)); pk=np.array([pk[max(0,i-2):i+3].max() for i in range(len(pk))]); h=np.minimum(1,.80/np.maximum(pk,1e-6))      # room for the AAC encoder's overshoot
+    h=np.convolve(np.pad(h,3,'edge'),np.ones(7)/7,'valid'); y*=np.interp(np.arange(N)/480-.5,np.arange(len(h)),h)[:,None].astype('f4')
     c=sum(b-a for a,b in J); print(f'music: speech {v:.0f} dB, music {buka:.0f} dB alone and {rendah:.0f} dB under talking ({c:.0f}s of {P.total:.0f}s)')
     np.save(P.d/'txt/muzik_gain.npy',np.c_[t,g,D]); return y
 def bunyi(P):   # EKOR in project.py: one sound track for the whole film. A word that is still being said at a cut runs on a little under the next shot
