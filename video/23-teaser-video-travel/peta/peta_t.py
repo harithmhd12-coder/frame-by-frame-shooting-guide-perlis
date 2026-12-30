@@ -7,7 +7,7 @@ def proj(x,y,z=0): p=np.stack(np.broadcast_arrays(x,y,z),-1).astype(float)-CAM; 
 U=F/D                                      # still pixels per map unit
 Zm=np.load(S+'z.npy'); hz=lambda x,y: float(Zm[min(999,max(0,int((MH-y)*50))),min(1599,max(0,int(x*50)))])
 PIN=dict(hook=(15.4,19.7,-3),mula=(29.4,6.6,3),sarapan=(20.2,9.95,-3),getah=(27.0,16.7,3),tasik=(18.3,18.2,-2.5),kuala=(3.5,5.5,-4),wai=(3.9,14.6,3.5),warna=(3.3,10.0,-2.5),sawah=(15.9,11.9,3),jeti=(11.9,17.8,-3),pasar=(17.7,6.6,2.5),jerai=(24.4,4.6,-3)); PW=2.9*U
-ORDER=['hook','mula','sarapan','getah','tasik','kuala','wai','warna','sawah','jeti','pasar','jerai']; PH=S+'gambar_t/'      # teaser: other pictures, the bus is closer and never stops
+ORDER=['hook','mula','sarapan','getah','tasik','kuala','wai','warna','sawah','jeti','pasar','jerai']; PH=S+__import__('os').environ.get('GAMBAR','gambar_t')+'/'      # teaser: other pictures, the bus is closer and never stops
 pinp=lambda k: proj(*PIN[k][:2])
 def ease(u): u=min(1,max(0,u)); return u*u*u*(u*(6*u-15)+10)
 def mips(im,n):
